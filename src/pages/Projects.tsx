@@ -5,7 +5,7 @@ import { LayoutGrid, List, Search } from 'lucide-react';
 import { PropertyCard } from '../components/PropertyCard';
 import { PageHero } from '../components/blocks';
 import { Reveal } from '../components/ui';
-import { usePublishedProperties } from '../store/useStore';
+import { usePublishedProperties, useStore } from '../store/useStore';
 import { formatPrice } from '../lib/utils';
 import { PROPERTY_TYPES } from '../data/types';
 
@@ -27,6 +27,7 @@ const CATEGORY_TABS: { value: CategoryFilter; label: string }[] = [
 
 export const Projects = () => {
   const properties = usePublishedProperties();
+  const ready = useStore((state) => state.ready);
   const [params] = useSearchParams();
   const [category, setCategory] = useState<CategoryFilter>(
     params.get('category') === 'partner' || params.get('category') === 'own' ? (params.get('category') as CategoryFilter) : 'all'
@@ -141,7 +142,7 @@ export const Projects = () => {
           </Reveal>
 
           <p className="mt-6 text-[13px] text-charcoal-soft" role="status">
-            Showing {filtered.length} of {properties.length} projects
+            {ready ? `Showing ${filtered.length} of ${properties.length} projects` : 'Loading projects…'}
             {budget ? ` · budget up to ${formatPrice(parseInt(budget, 10))}` : ''}
           </p>
 

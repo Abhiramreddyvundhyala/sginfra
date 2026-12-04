@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../store/useStore';
 import { useToast } from './overlays';
-import { uid } from '../lib/utils';
+import { dbMessage } from '../lib/errors';
 import { clip } from '../lib/guard';
 import { indianMobile, internationalPhone, validEmail, validName } from '../lib/contact';
 import { PROPERTY_TYPES, type Enquiry } from '../data/types';
@@ -25,6 +25,7 @@ export const EnquiryForm = ({
   const [form, setForm] = useState({ name: '', phone: '', email: '', country: 'India', interest: INTERESTS[0], budget: BUDGETS[0], message: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -47,14 +48,14 @@ export const EnquiryForm = ({
     return Object.keys(e).length === 0;
   };
 
-  const submit = (ev: FormEvent) => {
+  const submit = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (!validate()) return;
+    if (!validate() || sending) return;
     const inIndia = !form.country.trim() || form.country.trim().toLowerCase() === 'india';
     const phone = inIndia ? indianMobile(form.phone) : internationalPhone(form.phone);
     if (!phone) return;
     const enquiry: Enquiry = {
-      id: uid('enq'),
+      id: crypto.randomUUID(),
       name: clip(form.name, 80),
       phone,
       email: clip(form.email, 120) || undefined,
@@ -66,9 +67,16 @@ export const EnquiryForm = ({
       status: 'New',
       createdAt: new Date().toISOString(),
     };
-    addEnquiry(enquiry);
-    setDone(true);
-    toast('Thank you — your enquiry has been received.');
+    setSending(true);
+    try {
+      await addEnquiry(enquiry);
+      setDone(true);
+      toast('Thank you — your enquiry has been received.');
+    } catch (error) {
+      toast(dbMessage(error));
+    } finally {
+      setSending(false);
+    }
   };
 
   const set = (k: keyof typeof form) => (ev: { target: { value: string } }) =>
@@ -141,8 +149,8 @@ export const EnquiryForm = ({
           {err('message')}
         </div>
       </div>
-      <button type="submit" className={`${dark ? 'btn-ghost-dark' : 'btn-primary'} mt-7 w-full sm:w-auto`}>
-        <span>Submit Enquiry</span>
+      <button type="submit" disabled={sending} className={`${dark ? 'btn-ghost-dark' : 'btn-primary'} mt-7 w-full sm:w-auto disabled:opacity-60`}>
+        <span>{sending ? 'Sending…' : 'Submit Enquiry'}</span>
       </button>
     </form>
   );

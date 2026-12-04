@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { Property } from '../data/types';
 import { formatPrice } from '../lib/utils';
-import { OwnBadge, PartnerBadge, Reveal } from './ui';
+import { OwnBadge, PartnerBadge, Reveal, SoldBadge } from './ui';
 
 const Img = ({ src, alt }: { src: string; alt: string }) => (
   <div className="img-grade group relative aspect-[4/3] overflow-hidden bg-stone">
@@ -33,9 +33,18 @@ export const PropertyCard = ({ p, index = 0, large = false }: { p: Property; ind
       >
         <div className="relative">
           <Link to={`/projects/${p.slug}`} aria-label={`View details of ${p.name}`}>
-            <Img src={cover} alt={`${p.name} — ${p.type} in ${p.area}, ${p.city}`} />
+            {cover ? (
+              <Img src={cover} alt={`${p.name} — ${p.type} in ${p.area}, ${p.city}`} />
+            ) : (
+              <div className="img-grade aspect-[4/3] bg-stone" />
+            )}
           </Link>
           <div className="absolute left-4 top-4">{own ? <OwnBadge /> : <PartnerBadge />}</div>
+          {p.sold && (
+            <div className="absolute right-4 top-4">
+              <SoldBadge />
+            </div>
+          )}
           <span className="absolute bottom-4 right-4 border border-ivory/40 bg-ink/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-ivory backdrop-blur-sm">
             {p.status}
           </span>

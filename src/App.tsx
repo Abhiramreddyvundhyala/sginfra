@@ -14,7 +14,8 @@ import { AdminDashboard } from './admin/AdminDashboard';
 import { AdminProperties } from './admin/AdminProperties';
 import { AdminEnquiries } from './admin/AdminEnquiries';
 import { AdminSettings } from './admin/AdminSettings';
-import { STAFF_GATE_EVENT, getSession, useAdminSession } from './admin/session';
+import { SESSION_EVENT, STAFF_GATE_EVENT, getSession, useAdminSession } from './admin/session';
+import { useStore } from './store/useStore';
 import { isPublicAlias, staffPath } from './admin/paths';
 
 const ScrollToTop = () => {
@@ -25,9 +26,21 @@ const ScrollToTop = () => {
   return null;
 };
 
+const DatabaseNotice = () => {
+  const error = useStore((state) => state.error);
+  const ready = useStore((state) => state.ready);
+  if (!ready || !error) return null;
+  return (
+    <p className="border-b border-gold/40 bg-ink px-4 py-3 text-center text-[13px] leading-relaxed text-gold-bright">
+      {error}
+    </p>
+  );
+};
+
 const PublicLayout = ({ children }: { children: React.ReactNode }) => (
   <div className="flex min-h-screen flex-col">
     <Header />
+    <DatabaseNotice />
     <main className="flex-1">{children}</main>
     <Footer />
     <FloatingActions />
@@ -78,6 +91,15 @@ const StaffGate = () => {
 };
 
 export default function App() {
+  useEffect(() => {
+    void useStore.getState().load();
+    const reload = () => {
+      void useStore.getState().load();
+    };
+    window.addEventListener(SESSION_EVENT, reload);
+    return () => window.removeEventListener(SESSION_EVENT, reload);
+  }, []);
+
   return (
     <ToastProvider>
       <BrowserRouter>

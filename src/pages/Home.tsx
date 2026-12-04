@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, Search } from 'lucide-react';
 import { EASE, Eyebrow, Reveal, Section, SectionHead } from '../components/ui';
 import { PropertyCard } from '../components/PropertyCard';
 import { CTABand, OfferList, ServicesStrip, Testimonials, TrustStrip } from '../components/blocks';
-import { usePublishedProperties } from '../store/useStore';
+import { usePublishedProperties, useStore } from '../store/useStore';
 import { PROPERTY_TYPES } from '../data/types';
 
 const HERO_IMG =
@@ -305,6 +305,7 @@ const VisionMission = () => (
 
 const HomeProjects = () => {
   const properties = usePublishedProperties();
+  const ready = useStore((state) => state.ready);
   const own = properties.filter((p) => p.category === 'own').slice(0, 3);
   const partner = properties.filter((p) => p.category === 'partner').slice(0, 3);
 
@@ -323,6 +324,7 @@ const HomeProjects = () => {
             </Link>
           </Reveal>
         </div>
+        {!ready && <p className="mt-8 text-[14px] text-charcoal-soft">Loading projects…</p>}
         <div className="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {own.map((p, i) => (
             <PropertyCard key={p.id} p={p} index={i} large />

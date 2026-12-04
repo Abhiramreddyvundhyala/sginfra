@@ -1,21 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { useStore } from '../store/useStore';
 import { useToast } from '../components/overlays';
+import { dbMessage } from '../lib/errors';
 import type { SiteSettings } from '../data/types';
 
 export const AdminSettings = () => {
   const settings = useStore((s) => s.settings);
+  const ready = useStore((s) => s.ready);
   const updateSettings = useStore((s) => s.updateSettings);
   const toast = useToast();
   const [draft, setDraft] = useState<SiteSettings>(JSON.parse(JSON.stringify(settings)));
+  const [synced, setSynced] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!ready || synced) return;
+    setDraft(JSON.parse(JSON.stringify(settings)) as SiteSettings);
+    setSynced(true);
+  }, [ready, synced, settings]);
 
   const set = <K extends keyof SiteSettings>(k: K, v: SiteSettings[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
-  const save = () => {
-    updateSettings(draft);
-    toast('Settings saved — the website reflects them immediately.');
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await updateSettings(draft);
+      toast('Settings saved — the website reflects them immediately.');
+    } catch (error) {
+      toast(dbMessage(error));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -122,8 +140,8 @@ export const AdminSettings = () => {
         </section>
 
         <div className="border-t border-stone pt-6">
-          <button onClick={save} className="bg-ink px-8 py-3.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ivory hover:bg-emerald-deep">
-            Save Settings
+          <button onClick={() => void save()} disabled={saving} className="bg-ink px-8 py-3.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ivory hover:bg-emerald-deep disabled:opacity-60">
+            {saving ? 'Saving…' : 'Save Settings'}
           </button>
         </div>
       </div>

@@ -31,10 +31,6 @@ const IMG = {
   interiorModern: 'https://images.pexels.com/photos/39829289/pexels-photo-39829289.jpeg?auto=compress&cs=tinysrgb&w=1200',
 };
 
-export const ADMIN_CREDENTIALS = { username: 'admin', password: 'sginfra@123' };
-// NOTE: This is a frontend-only demo gate, NOT real security.
-// Replace with a proper backend auth flow before launch.
-
 const now = new Date('2026-01-01').toISOString();
 
 export const seedProperties: Property[] = [

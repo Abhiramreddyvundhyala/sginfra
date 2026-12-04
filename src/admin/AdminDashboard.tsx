@@ -83,7 +83,7 @@ export const AdminDashboard = () => {
               sections all read from the same data.
             </li>
             <li className="border-l-2 border-gold pl-4">
-              The properties, enquiries, and settings on the site are sample data. They stay as they are until the database is connected.
+              Properties, photos, videos, enquiries, and settings are stored in Supabase. Changes here are what the public website shows.
             </li>
             <li className="border-l-2 border-gold pl-4">
               Unpublished properties stay visible to you in this panel but disappear from the website.

@@ -14,7 +14,8 @@ const detectType = (q: string): PropertyType | '' => {
   if (/independent house|\bhouses?\b/.test(q)) return 'Independent Houses';
   if (/villa/.test(q)) return 'Premium Villas';
   if (/invest/.test(q)) return 'Property Investment Opportunities';
-  if (/flat|apartment/.test(q)) return 'Flats';
+  if (/apartment/.test(q)) return 'Apartments';
+  if (/flat/.test(q)) return 'Flats';
   return '';
 };
 
@@ -30,7 +31,8 @@ const detail = (p: Property) => {
   const partner = p.category === 'partner' && p.developerName ? ` Partner project with ${p.developerName}.` : ' An SG INFRA development.';
   const size = p.sizeRange ? ` Size: ${p.sizeRange}.` : '';
   const config = p.configuration ? ` Configuration: ${p.configuration}.` : '';
-  return `${p.name} is listed as ${p.type} in ${p.area}, ${p.city}. Status: ${p.status}. Starting from ${formatPrice(p.priceFrom)}.${size}${config}${partner} ${p.shortDesc}`;
+  const sold = p.sold ? ' This property is sold.' : '';
+  return `${p.name} is listed as ${p.type} in ${p.area}, ${p.city}. Status: ${p.status}. Starting from ${formatPrice(p.priceFrom)}.${size}${config}${partner}${sold} ${p.shortDesc}`;
 };
 
 export const answerPropertyQuestion = (raw: string, properties: Property[]): ChatReply => {
@@ -82,6 +84,7 @@ export const answerPropertyQuestion = (raw: string, properties: Property[]): Cha
   const labels: Record<PropertyType, [string, string]> = {
     'Open Plots': ['open plot', 'open plots'],
     Flats: ['flat', 'flats'],
+    Apartments: ['apartment', 'apartments'],
     'Under Construction Flats': ['under-construction flat', 'under-construction flats'],
     'Independent Houses': ['independent house', 'independent houses'],
     'Premium Villas': ['premium villa', 'premium villas'],

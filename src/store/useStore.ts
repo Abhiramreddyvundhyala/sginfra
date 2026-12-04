@@ -1,69 +1,112 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import { useMemo } from 'react';
-import { normalizePropertyType, type Enquiry, type Property, type SiteSettings, type SiteState } from '../data/types';
-import { defaultSettings, seedEnquiries, seedProperties } from '../data/seed';
-
-const KEY = 'sg-infra-store-v1';
+import type { Enquiry, Property, SiteSettings, SiteState } from '../data/types';
+import { defaultSettings } from '../data/seed';
+import {
+  deleteEnquiryRow,
+  deletePropertyRow,
+  insertEnquiry,
+  insertProperty,
+  loadSite,
+  replaceWithSampleData,
+  saveSettings,
+  updateEnquiryRow,
+  updatePropertyRow,
+} from '../lib/db';
+import { friendlyLoadError } from '../lib/errors';
+import { supabaseConfigured } from '../lib/supabase';
 
 interface StoreState extends SiteState {
-  addProperty: (p: Property) => void;
-  updateProperty: (id: string, patch: Partial<Property>) => void;
-  deleteProperty: (id: string) => void;
-  addEnquiry: (e: Enquiry) => void;
-  updateEnquiry: (id: string, patch: Partial<Enquiry>) => void;
-  deleteEnquiry: (id: string) => void;
-  updateSettings: (s: SiteSettings) => void;
-  resetDemoData: () => void;
+  ready: boolean;
+  loading: boolean;
+  error: string | null;
+  load: () => Promise<void>;
+  addProperty: (property: Property) => Promise<void>;
+  updateProperty: (id: string, patch: Partial<Property>) => Promise<void>;
+  deleteProperty: (id: string) => Promise<void>;
+  addEnquiry: (enquiry: Enquiry) => Promise<void>;
+  updateEnquiry: (id: string, patch: Partial<Enquiry>) => Promise<void>;
+  deleteEnquiry: (id: string) => Promise<void>;
+  updateSettings: (settings: SiteSettings) => Promise<void>;
+  resetDemoData: () => Promise<void>;
 }
 
-const seedState = (): SiteState => ({
-  properties: seedProperties,
-  enquiries: seedEnquiries,
+const emptySite = (): SiteState => ({
+  properties: [],
+  enquiries: [],
   settings: defaultSettings,
 });
 
-// WARNING: this store is a frontend-only demo. It is NOT real security or real
-// persistence — replace with a backend before production launch.
-export const useStore = create<StoreState>()(
-  persist(
-    (set) => ({
-      ...seedState(),
-      addProperty: (p) => set((s) => ({ properties: [p, ...s.properties] })),
-      updateProperty: (id, patch) =>
-        set((s) => ({ properties: s.properties.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-      deleteProperty: (id) => set((s) => ({ properties: s.properties.filter((p) => p.id !== id) })),
-      addEnquiry: (e) => set((s) => ({ enquiries: [e, ...s.enquiries] })),
-      updateEnquiry: (id, patch) =>
-        set((s) => ({ enquiries: s.enquiries.map((e) => (e.id === id ? { ...e, ...patch } : e)) })),
-      deleteEnquiry: (id) => set((s) => ({ enquiries: s.enquiries.filter((e) => e.id !== id) })),
-      updateSettings: (settings) => set({ settings }),
-      resetDemoData: () => set({ ...seedState() }),
-    }),
-    {
-      name: KEY,
-      version: 3,
-      migrate: (persisted, version) => {
-        const state = persisted as SiteState;
-        if (!Array.isArray(state?.properties)) return state;
-        const hideNote = (text: string) => text.replace(/\s*\(Sample data — edit in Admin\.\)/g, '');
-        return {
-          ...state,
-          properties: state.properties.map((p) => ({
-            ...p,
-            type: version < 2 ? normalizePropertyType(p.type, p.status) : p.type,
-            description: version < 3 ? hideNote(p.description) : p.description,
-            shortDesc: version < 3 ? hideNote(p.shortDesc) : p.shortDesc,
-          })),
-        };
-      },
-    }
-  )
-);
+let loadSeq = 0;
 
-export const useProperties = () => useStore((s) => s.properties);
+export const useStore = create<StoreState>()((set) => ({
+  ...emptySite(),
+  ready: false,
+  loading: false,
+  error: null,
+  load: async () => {
+    const seq = ++loadSeq;
+    if (!supabaseConfigured) {
+      set({
+        ...emptySite(),
+        ready: true,
+        loading: false,
+        error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to a .env file, then restart the dev server.',
+      });
+      return;
+    }
+    set({ loading: true, error: null });
+    try {
+      const data = await loadSite();
+      if (seq !== loadSeq) return;
+      set({ ...data, ready: true, loading: false, error: null });
+    } catch (error) {
+      if (seq !== loadSeq) return;
+      set({ ready: true, loading: false, error: friendlyLoadError(error) });
+    }
+  },
+  addProperty: async (property) => {
+    await insertProperty(property);
+    set((state) => ({ properties: [property, ...state.properties] }));
+  },
+  updateProperty: async (id, patch) => {
+    await updatePropertyRow(id, patch);
+    set((state) => ({
+      properties: state.properties.map((property) => (property.id === id ? { ...property, ...patch } : property)),
+    }));
+  },
+  deleteProperty: async (id) => {
+    await deletePropertyRow(id);
+    set((state) => ({ properties: state.properties.filter((property) => property.id !== id) }));
+  },
+  addEnquiry: async (enquiry) => {
+    await insertEnquiry(enquiry);
+    set((state) => ({ enquiries: [enquiry, ...state.enquiries] }));
+  },
+  updateEnquiry: async (id, patch) => {
+    await updateEnquiryRow(id, patch);
+    set((state) => ({
+      enquiries: state.enquiries.map((enquiry) => (enquiry.id === id ? { ...enquiry, ...patch } : enquiry)),
+    }));
+  },
+  deleteEnquiry: async (id) => {
+    await deleteEnquiryRow(id);
+    set((state) => ({ enquiries: state.enquiries.filter((enquiry) => enquiry.id !== id) }));
+  },
+  updateSettings: async (settings) => {
+    await saveSettings(settings);
+    set({ settings });
+  },
+  resetDemoData: async () => {
+    await replaceWithSampleData();
+    const data = await loadSite();
+    set({ ...data, ready: true, loading: false, error: null });
+  },
+}));
+
+export const useProperties = () => useStore((state) => state.properties);
 export const usePublishedProperties = () => {
-  const properties = useStore((s) => s.properties);
-  return useMemo(() => properties.filter((p) => p.published), [properties]);
+  const properties = useStore((state) => state.properties);
+  return useMemo(() => properties.filter((property) => property.published), [properties]);
 };
-export const useSettings = () => useStore((s) => s.settings);
+export const useSettings = () => useStore((state) => state.settings);

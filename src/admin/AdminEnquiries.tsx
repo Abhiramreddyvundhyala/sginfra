@@ -3,6 +3,7 @@ import { Download, Trash2 } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { useStore } from '../store/useStore';
 import { Modal, useToast } from '../components/overlays';
+import { dbMessage } from '../lib/errors';
 import type { EnquiryStatus } from '../data/types';
 
 export const AdminEnquiries = () => {
@@ -10,6 +11,14 @@ export const AdminEnquiries = () => {
   const toast = useToast();
   const [statusFilter, setStatusFilter] = useState<'all' | EnquiryStatus>('all');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const run = async (action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (error) {
+      toast(dbMessage(error));
+    }
+  };
 
   const list = useMemo(
     () => (statusFilter === 'all' ? enquiries : enquiries.filter((e) => e.status === statusFilter)),
@@ -68,7 +77,7 @@ export const AdminEnquiries = () => {
               <p className="text-[12px] text-charcoal-soft">{new Date(e.createdAt).toLocaleDateString('en-IN')}</p>
               <select
                 value={e.status}
-                onChange={(ev) => updateEnquiry(e.id, { status: ev.target.value as EnquiryStatus })}
+                onChange={(ev) => void run(() => updateEnquiry(e.id, { status: ev.target.value as EnquiryStatus }))}
                 className="border border-stone-dark bg-white px-2 py-1.5 text-[12px]"
                 aria-label={`Status for ${e.name}`}
               >
@@ -112,7 +121,7 @@ export const AdminEnquiries = () => {
                 <td className="px-4 py-3.5">
                   <select
                     value={e.status}
-                    onChange={(ev) => updateEnquiry(e.id, { status: ev.target.value as EnquiryStatus })}
+                    onChange={(ev) => void run(() => updateEnquiry(e.id, { status: ev.target.value as EnquiryStatus }))}
                     className="border border-stone-dark bg-white px-2 py-1.5 text-[12px]"
                     aria-label={`Status for ${e.name}`}
                   >
@@ -144,11 +153,17 @@ export const AdminEnquiries = () => {
             </button>
             <button
               onClick={() => {
-                if (confirmDelete) {
-                  deleteEnquiry(confirmDelete);
-                  toast('Enquiry deleted.');
-                }
-                setConfirmDelete(null);
+                if (!confirmDelete) return;
+                const id = confirmDelete;
+                void (async () => {
+                  try {
+                    await deleteEnquiry(id);
+                    toast('Enquiry deleted.');
+                    setConfirmDelete(null);
+                  } catch (error) {
+                    toast(dbMessage(error));
+                  }
+                })();
               }}
               className="bg-red-700 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-white hover:bg-red-800"
             >
@@ -157,7 +172,7 @@ export const AdminEnquiries = () => {
           </>
         }
       >
-        <p className="text-[14px] text-charcoal-soft">This permanently removes the enquiry from this browser.</p>
+        <p className="text-[14px] text-charcoal-soft">This permanently removes the enquiry from the database.</p>
       </Modal>
     </AdminShell>
   );

@@ -4,10 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Download, MapPin, MessageCircle, X, ZoomIn,
 } from 'lucide-react';
-import { OwnBadge, PartnerBadge, Reveal, Eyebrow } from '../components/ui';
+import { OwnBadge, PartnerBadge, Reveal, Eyebrow, SoldBadge } from '../components/ui';
 import { EnquiryForm } from '../components/EnquiryForm';
 import { PropertyCard } from '../components/PropertyCard';
 import { useStore } from '../store/useStore';
+import { videoEmbedUrl } from '../lib/media';
 import { formatPrice } from '../lib/utils';
 
 const Gallery = ({ images, name }: { images: string[]; name: string }) => {
@@ -124,11 +125,23 @@ export const ProjectDetail = () => {
   const { slug } = useParams<{ slug: string }>();
   const properties = useStore((s) => s.properties);
   const settings = useStore((s) => s.settings);
+  const ready = useStore((s) => s.ready);
   const p = properties.find((x) => x.slug === slug && x.published);
+  const videos = p?.videos ?? [];
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-[70vh] items-center bg-ivory pt-32">
+        <div className="container-shell text-center">
+          <p className="font-serif text-3xl text-ink">Loading project…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!p) {
     return (
@@ -151,7 +164,7 @@ export const ProjectDetail = () => {
 
   const facts: [string, string][] = [
     ['Property Type', p.type],
-    ['Status', p.status],
+    ['Status', p.sold ? `${p.status} · Sold` : p.status],
     ['Size Range', p.sizeRange],
     ['Configuration', p.configuration],
     ['Starting Price', formatPrice(p.priceFrom)],
@@ -171,6 +184,7 @@ export const ProjectDetail = () => {
           </Link>
           <div className="mt-6 flex flex-wrap items-center gap-4">
             {own ? <OwnBadge /> : <PartnerBadge developer={p.developerName} />}
+            {p.sold && <SoldBadge />}
             <span className="border border-ivory/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ivory/80">
               {p.status}
             </span>
@@ -189,13 +203,42 @@ export const ProjectDetail = () => {
         </div>
       </section>
 
-      <section className="bg-ivory pb-10 pt-10">
-        <div className="container-shell">
-          <Reveal>
-            <Gallery images={p.images} name={p.name} />
-          </Reveal>
-        </div>
-      </section>
+      {p.images.length > 0 && (
+        <section className="bg-ivory pb-10 pt-10">
+          <div className="container-shell">
+            <Reveal>
+              <Gallery images={p.images} name={p.name} />
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {videos.length > 0 && (
+        <section className="bg-ivory pb-4 pt-6">
+          <div className="container-shell">
+            <Reveal>
+              <Eyebrow>Project Films</Eyebrow>
+              <div className="mt-6 grid gap-6">
+                {videos.map((url, index) => {
+                  const embed = videoEmbedUrl(url);
+                  return embed ? (
+                    <iframe
+                      key={url + index}
+                      src={embed}
+                      title={`${p.name} film ${index + 1}`}
+                      className="aspect-video w-full border border-stone-dark bg-ink"
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video key={url + index} src={url} controls className="aspect-video w-full border border-stone-dark bg-ink" />
+                  );
+                })}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       <section className="bg-ivory">
         <div className="container-shell grid gap-14 pb-24 lg:grid-cols-12">

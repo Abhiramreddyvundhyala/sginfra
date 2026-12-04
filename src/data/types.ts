@@ -2,6 +2,7 @@ export type PropertyCategory = 'own' | 'partner';
 export const PROPERTY_TYPES = [
   'Open Plots',
   'Flats',
+  'Apartments',
   'Under Construction Flats',
   'Independent Houses',
   'Premium Villas',
@@ -13,7 +14,7 @@ export type PropertyStatus = 'Ready' | 'Under Construction' | 'Upcoming' | 'Open
 const LEGACY_TYPES: Record<string, PropertyType> = {
   'Open Plot': 'Open Plots',
   Villa: 'Premium Villas',
-  Apartment: 'Flats',
+  Apartment: 'Apartments',
   'Independent House': 'Independent Houses',
   Commercial: 'Property Investment Opportunities',
   'Joint Venture': 'Property Investment Opportunities',
@@ -45,10 +46,12 @@ export interface Property {
   amenities: string[];
   highlights: string[];
   images: string[];
+  videos?: string[];
   coverIndex: number;
   brochureUrl?: string;
   mapUrl?: string;
   featured: boolean;
+  sold?: boolean;
   published: boolean;
   createdAt: string;
 }

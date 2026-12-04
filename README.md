@@ -6,25 +6,26 @@ An ultra-premium, frontend-only marketing website for **SG INFRA PROJECTS** — 
 
 ```bash
 npm install
+# Copy .env.example to .env and add the Supabase project URL and anon key.
 npm run dev      # start the dev server
 npm run build    # production build
 npm run preview  # preview the production build
 ```
 
-No backend, environment variables, or database are required. Everything runs in the browser.
+Properties, enquiries, settings, and uploaded photos, videos, and brochures are stored in Supabase. Run `supabase/schema.sql` once in the Supabase SQL editor before using the site.
 
 ## What's inside
 
 - **Public site** — Home, About, Why SG INFRA, Projects, Project Detail, Investor Corner, Contact
-- **Admin panel** at `/admin` (demo credentials: `admin` / `sginfra@123`) — Dashboard, Properties, Enquiries, Settings
-- Data persists to the browser's localStorage; every admin change reflects on the public site instantly.
+- **Admin panel** at the staff workspace — one Supabase Auth admin. Create that user in Authentication → Users, turn off public sign-ups, then sign in on the site. The first confirmed user becomes the admin.
+- Property photos, videos, and PDF brochures upload to the `property-media` Storage bucket.
 
 ### Key characteristics
 
 - React 18 + Vite + TypeScript, Tailwind CSS with a custom brand palette (ink navy, deep emerald, champagne gold, ivory, stone)
 - Framer Motion reveals, Ken Burns hero, count-up stats, animated filtering
-- React Router for all pages; Zustand (persisted) for the shared data store
-- Seed data: 6 own projects + 6 partner projects (clearly marked sample data), seeded in `src/data/seed.ts`
+- React Router for all pages; Zustand for the in-memory copy of the Supabase data
+- Optional sample catalog in `src/data/seed.ts`, loaded from the admin panel into Supabase
 - Own vs Partner projects are visually distinct everywhere: gold "SG INFRA Signature" badges vs neutral "Partner Project · Developer" badges
 
 ## Folder structure
@@ -34,32 +35,32 @@ src/
 ├── admin/            # Admin panel (login, shell, dashboard, properties, enquiries, settings)
 ├── components/       # Shared UI: header, footer, cards, forms, overlays, primitives
 ├── data/             # TypeScript types + seed data (sample content)
-├── lib/              # Small utilities (price formatting, slugify, ids)
+├── lib/              # Supabase client, database access, media uploads, utilities
 ├── pages/            # Public pages
-└── store/            # Zustand store (localStorage persisted)
+└── store/            # Zustand store backed by Supabase
 ```
 
 ## Editing content
 
 All site content is editable from the admin panel:
 
-- **Properties** — add, edit, hide/publish, feature, or delete projects. Images can be pasted as URLs or uploaded (stored as base64 in the browser).
-- **Enquiries** — every contact/consultation form submission lands here; change status, export as CSV.
-- **Settings** — hero stats, phone/WhatsApp/email (placeholders like `+91 XXXXX XXXXX`), addresses, social links.
-- **Reset Demo** restores the sample properties, enquiries, and settings.
+- **Properties** — add, edit, hide/publish, feature, or delete projects. Upload images and videos, or paste a public link. Files are stored in Supabase Storage.
+- **Enquiries** — every contact/consultation form submission is saved in Supabase; change status, export as CSV.
+- **Settings** — hero stats, phone/WhatsApp/email, addresses, social links.
+- **Sample Catalog** replaces the Supabase properties, enquiries, and settings with the built-in sample content.
+
+## Supabase setup
+
+1. Create a Supabase project.
+2. Open the SQL editor and run `supabase/schema.sql`.
+3. In Authentication → Providers → Email, create one user and turn **off** public sign-ups. Auto-confirm that user.
+4. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings → API). Do not put the service role key in the app.
+5. Restart `npm run dev`. Click the SG INFRA logo five times to open sign-in, then use that email and password. The first signed-in user is stored as the only admin.
+6. If a video upload is rejected for size, raise the Storage upload limit in the Supabase dashboard. The bucket allows files up to 100 MB.
+
+The anon key is safe to ship in the frontend. Row Level Security decides what the public can read and what only the admin can change.
 
 ## Important notes
 
-- **The admin login is a frontend-only demo gate, NOT real security.** Credentials and a session flag live in the browser; anyone can bypass it with developer tools. Replace with a real backend before launch.
-- All phone numbers are editable placeholders (`+91 XXXXX XXXXX`) — set real numbers in Admin → Settings.
-- All projects, testimonials, and statistics are **sample data** for demonstration.
-
-## Future backend integration
-
-This build is intentionally 100% frontend. To productionize:
-
-1. **Database** — Move `Property`, `Enquiry`, and `Settings` to a real database. The store API in `src/store/useStore.ts` (`addProperty`, `updateProperty`, `deleteProperty`, `addEnquiry`, `updateSettings`…) is the seam to replace with async calls.
-2. **Auth** — Replace `src/admin/session.ts` with real authentication. The `useAdminSession` hook is the single integration point.
-3. **Image uploads** — Swap base64 storage for object storage in the property form's upload handler.
-4. **Enquiry notifications** — Add an email/WhatsApp notification when `addEnquiry` fires.
-5. **Brochures** — The "Download Brochure" button currently respects whatever URL is set per property; point these at real PDFs on storage/CDN.
+- Phone numbers in the sample settings are placeholders (`+91 XXXXX XXXXX`). Set the real numbers in Admin → Settings.
+- Testimonials on the marketing pages are still written in the page files. Live projects, enquiries, and contact details come from Supabase.

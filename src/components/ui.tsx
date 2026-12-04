@@ -132,6 +132,12 @@ export const OwnBadge = () => (
   </span>
 );
 
+export const SoldBadge = () => (
+  <span className="inline-flex items-center border border-red-800 bg-red-700 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
+    Sold
+  </span>
+);
+
 export const PartnerBadge = ({ developer }: { developer?: string }) => (
   <span className="inline-flex items-center gap-2 border border-ink/20 bg-stone px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-ink">
     Partner Project{developer ? ` · ${developer}` : ''}
